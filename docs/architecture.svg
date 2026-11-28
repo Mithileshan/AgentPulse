@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" role="img" aria-labelledby="title desc">
+<title id="title">AG-UI event-driven architecture — AgentPulse</title>
+<desc id="desc">React and the official HttpAgent client send RunAgentInput to FastAPI. The backend runs a deterministic simulated workflow and streams lifecycle, tool, state, and text events over SSE.</desc>
+<defs>
+ <linearGradient id="bg" x1="0" x2="1"><stop stop-color="#0c1627"/><stop offset="1" stop-color="#0e2230"/></linearGradient>
+ <linearGradient id="accent" x1="0" x2="1"><stop stop-color="#62e8bc"/><stop offset="1" stop-color="#61aef6"/></linearGradient>
+ <style><![CDATA[text{font-family:Inter,Arial,sans-serif}.white{fill:#ebf4ff}.muted{fill:#9bb1c9}.teal{fill:#83e8cd}.num{fill:#0c1d2a;font-weight:700}]]></style>
+</defs>
+<rect width="1280" height="720" fill="url(#bg)"/>
+<circle cx="1180" cy="0" r="280" fill="#175a69" opacity=".13"/>
+<rect x="62" y="50" width="43" height="43" rx="12" fill="url(#accent)"/><path d="M70 72h10l5-10 8 20 5-11h8" stroke="#0c1c25" stroke-width="4" fill="none"/>
+<text x="117" y="78" font-size="23" font-weight="800" class="white">agent<tspan fill="#69e1c0">pulse</tspan></text>
+<text x="62" y="150" font-size="40" font-weight="800" class="white">How AG-UI connects agents to their UI</text>
+<text x="62" y="188" font-size="19" class="muted">A real protocol event stream over SSE — with an offline demo agent</text>
+<rect x="62" y="250" width="350" height="310" rx="18" fill="#14283c" stroke="#3f6675" stroke-width="2"/>
+<text x="92" y="292" font-size="15" font-weight="800" class="teal">01  FRONTEND</text>
+<text x="92" y="349" font-size="30" font-weight="800" class="white">React dashboard</text>
+<text x="92" y="382" font-size="18" class="muted">Research input • progress bar</text>
+<text x="92" y="413" font-size="18" class="muted">Tool timeline • event inspector</text>
+<rect x="92" y="455" width="286" height="66" rx="10" fill="#1c3c4c" stroke="#3d7b7a"/>
+<text x="235" y="482" text-anchor="middle" font-size="19" class="white" font-weight="700">@ag-ui/client</text>
+<text x="235" y="505" text-anchor="middle" font-size="15" class="teal">HttpAgent</text>
+<rect x="868" y="250" width="350" height="310" rx="18" fill="#14283c" stroke="#3f6675" stroke-width="2"/>
+<text x="898" y="292" font-size="15" font-weight="800" class="teal">02  BACKEND</text>
+<text x="898" y="349" font-size="30" font-weight="800" class="white">Python + FastAPI</text>
+<text x="898" y="382" font-size="18" class="muted">POST /agent • RunAgentInput</text>
+<text x="898" y="413" font-size="18" class="muted">Curated, simulated tool steps</text>
+<rect x="898" y="455" width="286" height="66" rx="10" fill="#1c3c4c" stroke="#3d7b7a"/>
+<text x="1041" y="482" text-anchor="middle" font-size="19" class="white" font-weight="700">ag-ui-protocol</text>
+<text x="1041" y="505" text-anchor="middle" font-size="15" class="teal">EventEncoder</text>
+<path d="M414 350H864" stroke="#6fc4e3" stroke-width="3" fill="none"/>
+<path d="M850 340l16 10-16 10" stroke="#6fc4e3" stroke-width="3" fill="none"/>
+<text x="640" y="328" text-anchor="middle" font-size="20" font-weight="700" class="white">HTTP POST</text>
+<text x="640" y="378" text-anchor="middle" font-size="16" class="muted">RunAgentInput</text>
+<path d="M864 468H414" stroke="#62e8bc" stroke-width="3" fill="none"/>
+<path d="M428 458l-16 10 16 10" stroke="#62e8bc" stroke-width="3" fill="none"/>
+<text x="640" y="444" text-anchor="middle" font-size="20" font-weight="700" class="teal">AG-UI SSE stream</text>
+<text x="640" y="494" text-anchor="middle" font-size="15" class="muted">Typed events, incrementally delivered</text>
+<rect x="62" y="594" width="1156" height="78" rx="12" fill="#172b39" stroke="#385365"/>
+<text x="88" y="624" font-size="16" font-weight="700" class="white">STANDARD EVENT FAMILIES</text>
+<g font-size="16" font-weight="700"><text x="88" y="653" fill="#62e8bc">RUN_*</text><text x="320" y="653" fill="#b6a1ff">TOOL_CALL_*</text><text x="600" y="653" fill="#ffc388">STATE_*</text><text x="870" y="653" fill="#76b6fa">TEXT_MESSAGE_*</text></g>
+</svg>

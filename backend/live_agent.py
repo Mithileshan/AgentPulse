@@ -200,3 +200,4 @@ def register_live_agent(app):
     add_langgraph_fastapi_endpoint(
         app, agent, path="/agent/live", dependencies=[Depends(validate_live_input)],
     )
+    return agent

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { HttpAgent } from '@ag-ui/client';
+import ManagedRuns from './ManagedRuns';
 import { Architecture, ExperimentLog, type RunRecord } from './DashboardViews';
 import {
   Activity, ArrowRight, Braces, Check, ChevronDown, Circle,
@@ -333,6 +334,7 @@ export default function App() {
       <div className="bottom-strip"><span><ShieldCheck size={15}/> Official SDK event models</span><span><Wifi size={15}/> {mode === 'offline' ? 'Local-first / no API costs' : 'Live provider / GitHub API'}</span><span><Clock3 size={15}/> Capture your own verified results</span><span className="bottom-status">{runCount ? `${runCount} ${runCount === 1 ? 'run' : 'runs'} started in this session` : 'Ready to run'} {online === false && <WifiOff size={14}/>}</span></div>
       </div>
       <footer><div className="brand small"><div className="brand-mark"><Activity size={15}/></div><div className="brand-letters">agent<span>pulse</span></div></div><p>Built to learn the AG-UI protocol · Educational local demo · 2026</p><a href="https://github.com/ag-ui-protocol/ag-ui" target="_blank" rel="noreferrer">AG-UI specification <ExternalLink size={12}/></a></footer>
+      <ManagedRuns api={API} topic={topic} mode={mode}/>
     </main>
   </div>;
 }

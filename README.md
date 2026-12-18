@@ -83,3 +83,13 @@ These original LinkedIn captures show a completed **Live AI agent** run comparin
 ### Architecture view
 
 ![AgentPulse architecture view showing how the dashboard, server, and agent communicate](docs/linkedin-assets/04-architecture.png)
+
+## Managed executions
+
+Run one local Uvicorn worker. Open **Managed runs** below the dashboard to queue the current topic, approve, inspect or cancel. The existing direct AG-UI demo and live endpoints remain independent and do not require approval. Use the managed API for history.
+
+POST /runs with {"topic":"Compare FastAPI and Flask","mode":"offline","approval":true}. Live jobs always wait for approval. POST /runs/{id}/approve or /cancel under the same run. GET /runs lists the last 100 jobs. GET /runs/{id} returns the ordered event log, including state changes and tool results. GET /runs/{id}/events streams SSE. Send Last-Event-ID to replay only later frames. The final status notification is separate from numbered AG-UI frames.
+
+SQLite defaults to .local-agent/runs.sqlite (override AGENTPULSE_DB). Treat this as private local data. No multi-user authorization is provided. Restart marks abandoned running jobs interrupted. Pending approvals survive restart. LangGraph checkpoints remain in memory and do not resume interrupted workflows. GitHub reads retry transient transport errors and 502/503/504 up to twice. Managed execution has a five-minute deadline.
+
+Build the backend with docker build -t agentpulse . and run docker run --rm -p 127.0.0.1:8000:8000 -v agentpulse-data:/data agentpulse. Run the frontend separately as above.

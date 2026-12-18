@@ -163,4 +163,6 @@ async def agent(
         headers={"Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no"},
     )
 
-register_live_agent(app)
+from .runs import run_routes
+
+app.include_router(run_routes(emit_run, register_live_agent(app)))

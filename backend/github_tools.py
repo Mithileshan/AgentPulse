@@ -1,4 +1,5 @@
 """Read-only tools for public GitHub repository research."""
+import asyncio
 import json
 import os
 import re
@@ -20,8 +21,16 @@ def github_client():
 async def github_get(path, params=None):
     try:
         async with github_client() as client:
-            result = await client.get(path, params=params)
-    except httpx.TimeoutException:
+            for attempt in range(3):
+                try:
+                    result = await asyncio.wait_for(client.get(path, params=params), 8)
+                    if result.status_code not in (502, 503, 504) or attempt == 2:
+                        break
+                except (asyncio.TimeoutError, httpx.RequestError):
+                    if attempt == 2:
+                        raise
+                await asyncio.sleep(.1 * 2**attempt)
+    except (asyncio.TimeoutError, httpx.TimeoutException):
         return None, "GitHub request timed out. Try again later."
     except httpx.RequestError:
         return None, "GitHub could not be reached. Try again later."

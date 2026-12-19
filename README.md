@@ -96,7 +96,7 @@ Build the backend with docker build -t agentpulse . and run docker run --rm -p 1
 
 ## Windows verification
 
-All 25 backend tests passed, including the HTTP disconnect and replay test. EvalBench matched the expected answer and tool sequence for the frameworks case against the running offline simulation. Live provider mode was not exercised.
+All 25 backend tests passed, including the HTTP disconnect and replay test. EvalBench matched the expected answer and tool sequence for the frameworks case against the running offline simulation. A separate live request to `/agent/live` used llama.cpp with local Qwen3 4B. It made two GitHub tool calls and emitted `RUN_FINISHED` with citations to fastapi/fastapi and pallets/flask.
 
 The production build and all 10 Chromium tests passed on Windows. The managed run tests cover approval, reconnecting after a numbered event, and cancellation.
 

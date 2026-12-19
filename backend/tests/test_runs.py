@@ -41,3 +41,18 @@ def test_restart_marks_interrupted(tmp_path):
     app = FastAPI()
     app.include_router(run_routes(emit_run, None, path))
     assert TestClient(app).get("/runs/unfinished").json()["status"] == "interrupted"
+
+def test_managed_only_requires_live_approval(tmp_path, monkeypatch):
+    from backend.live_agent import register_live_agent
+
+    monkeypatch.setenv("AGENTPULSE_MANAGED_ONLY", "1")
+    app = FastAPI()
+    app.include_router(run_routes(emit_run, register_live_agent(app), tmp_path / "runs.db"))
+    with TestClient(app) as client:
+        assert client.post("/agent/live", json={}).status_code == 404
+        job = client.post("/runs", json={"topic": "FastAPI", "mode": "live"}).json()
+        path = "/runs/" + job["id"]
+        assert client.get(path).json()["status"] == "awaiting_approval"
+        assert client.post(path + "/cancel").json()["status"] == "cancelled"
+        assert client.post(path + "/approve").status_code == 409
+        assert client.get(path).json()["events"] == []

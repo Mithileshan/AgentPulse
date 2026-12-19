@@ -197,6 +197,8 @@ def register_live_agent(app):
         name="github-research", graph=build_graph(), config={"recursion_limit": 18},
         emit_raw_events=False,
     )
+    if os.getenv("AGENTPULSE_MANAGED_ONLY") == "1":
+        return agent
     add_langgraph_fastapi_endpoint(
         app, agent, path="/agent/live", dependencies=[Depends(validate_live_input)],
     )

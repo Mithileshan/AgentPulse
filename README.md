@@ -101,3 +101,7 @@ All 25 backend tests passed, including the HTTP disconnect and replay test. Eval
 The production build and all 10 Chromium tests passed on Windows. The managed run tests cover approval, reconnecting after a numbered event, and cancellation.
 
 ![Completed managed run and event history](docs/managed-completed.png)
+
+## Approval boundary
+
+Set AGENTPULSE_MANAGED_ONLY=1 before starting the backend to omit direct POST /agent/live. Use the managed runs API for live research in this mode. The direct live tab requires the default configuration. Offline simulation remains available. A live job waits for approval before provider or tool execution. Approval is a workflow control, not user authentication. Use one worker on a trusted loopback network. Do not expose history, cancellation or approval publicly. Restart marks unfinished computation interrupted. Numbered events remain available for replay.

@@ -30,7 +30,7 @@ from ag_ui.encoder import EventEncoder
 from .live_agent import register_live_agent
 from .scenarios import example_for, match_research
 
-app = FastAPI(title="AG-UI Live Lab", version="1.0.0", description="Offline AG-UI 1.0 showcase")
+app = FastAPI(title="AG-UI Live Lab", version="1.0.0", description="Offline scenarios and model-driven GitHub research with managed AG-UI runs")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],

@@ -1,0 +1,38 @@
+{
+  "run_id": "9c11e392b9c44919b95b1f635d9bc074",
+  "mode": "live",
+  "status": "completed",
+  "provider": "ollama",
+  "model": "qwen3.5:9b-unsloth-iq2-m",
+  "started": "2026-12-19T23:22:17.079554+00:00",
+  "finished": "2026-12-19T23:26:03.119496+00:00",
+  "duration_ms": 226039,
+  "tool_calls": 1,
+  "error": null,
+  "terminal_event": "RUN_FINISHED",
+  "event_count": 177,
+  "replayed_events": 177,
+  "citation_found": true,
+  "wall_seconds": 226.3,
+  "topic": "Look up fastapi/fastapi with get_repository_details and give a short description with its exact GitHub URL.",
+  "environment": {
+    "platform": "nt",
+    "ollama_base_url": "http://127.0.0.1:11434/v1",
+    "recorded_at_utc": "2026-12-19T23:26:03Z"
+  },
+  "event_type_counts": {
+    "MESSAGES_SNAPSHOT": 1,
+    "RUN_FINISHED": 1,
+    "RUN_STARTED": 1,
+    "STATE_SNAPSHOT": 6,
+    "STEP_FINISHED": 5,
+    "STEP_STARTED": 5,
+    "TEXT_MESSAGE_CONTENT": 152,
+    "TEXT_MESSAGE_END": 1,
+    "TEXT_MESSAGE_START": 1,
+    "TOOL_CALL_ARGS": 1,
+    "TOOL_CALL_END": 1,
+    "TOOL_CALL_RESULT": 1,
+    "TOOL_CALL_START": 1
+  }
+}

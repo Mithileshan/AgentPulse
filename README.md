@@ -62,7 +62,7 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-Verified on November 28, 2026: 22 backend tests, 8 Playwright tests, and a successful production frontend build. The browser suite covers streamed success, an injected failure, navigation, and recovery after reconnecting. It uses fixtures for live-mode behavior.
+Verified on December 19, 2026: 42 backend tests (including the managed failure-state, safe-metadata and bounded GitHub retry tests), 10 Playwright tests, and a successful production frontend build. The browser suite covers streamed success, an injected failure, navigation, managed runs, and recovery after reconnecting. It uses fixtures for live-mode behavior.
 
 ## Results
 
@@ -90,15 +90,19 @@ Run one local Uvicorn worker. Open **Managed runs** below the dashboard to queue
 
 POST /runs with {"topic":"Compare FastAPI and Flask","mode":"offline","approval":true}. Live jobs always wait for approval. POST /runs/{id}/approve or /cancel under the same run. GET /runs lists the last 100 jobs. GET /runs/{id} returns the ordered event log, including state changes and tool results. GET /runs/{id}/events streams SSE. Send Last-Event-ID to replay only later frames. The final status notification is separate from numbered AG-UI frames.
 
-SQLite defaults to .local-agent/runs.sqlite (override AGENTPULSE_DB). Treat this as private local data. No multi-user authorization is provided. Restart marks abandoned running jobs interrupted. Pending approvals survive restart. LangGraph checkpoints remain in memory and do not resume interrupted workflows. GitHub reads retry transient transport errors and 502/503/504 up to twice. Managed execution has a five-minute deadline.
+Each run row also stores safe execution metadata: `provider` (for example `offline`, `ollama`, `loopback` or `openai-compatible`), `model`, `started`, `finished`, `duration_ms`, `tool_calls` (count of `TOOL_CALL_START` events) and `error` (the sanitized terminal message for failed runs). API keys and request bodies are never stored. A provider exception or an explicit `RUN_ERROR` event moves the run from `running` to the terminal `failed` state, appends one terminal `RUN_ERROR` event, and keeps it available for replay. The tests cover both failure causes, persisted failure information, terminal SSE output and replay after failure.
+
+SQLite defaults to .local-agent/runs.sqlite (override AGENTPULSE_DB). Treat this as private local data. No multi-user authorization is provided. Restart marks abandoned running jobs interrupted. Pending approvals survive restart. LangGraph checkpoints remain in memory and do not resume interrupted workflows: numbered event replay is durable, but workflow computation itself is not durably resumable. Managed execution has a five-minute deadline.
+
+GitHub reads retry transport errors and HTTP 502, 503 and 504 with exponential backoff. The maximum is three attempts (one initial request plus two retries); the retry count and exhaustion path are tested. Permanent responses such as 401, 403 (unless the rate limit is exhausted), 404 and 429 are not retried. Provider calls use `max_retries=0`.
 
 Build the backend with docker build -t agentpulse . and run docker run --rm -p 127.0.0.1:8000:8000 -v agentpulse-data:/data agentpulse. Run the frontend separately as above.
 
 ## Windows verification
 
-All 25 backend tests passed, including the HTTP disconnect and replay test. EvalBench matched the expected answer and tool sequence for the frameworks case against the running offline simulation. A separate live request to `/agent/live` used llama.cpp with local Qwen3 4B. It made two GitHub tool calls and emitted `RUN_FINISHED` with citations to fastapi/fastapi and pallets/flask.
+All 42 backend tests passed on Windows, including the HTTP disconnect and replay test, managed failure states, safe metadata capture and bounded GitHub retries. EvalBench matched the expected answer and tool sequence for the frameworks case against the running offline simulation. A separate managed live request with local Ollama (`qwen3.5:9b-unsloth-iq2-m`) recorded provider, model, timestamps, duration, tool-call count and final status without secrets; the result is recorded in `docs/LIVE_LLM_TEST_REPORT.md` and `docs/live-run-metadata.json`.
 
-The production build and all 10 Chromium tests passed on Windows. The managed run tests cover approval, reconnecting after a numbered event, and cancellation.
+The production build and all 10 Chromium tests passed in CI. The managed run tests cover approval, reconnecting after a numbered event, cancellation, failed transitions and replay.
 
 ![Completed managed run and event history](docs/managed-completed.png)
 

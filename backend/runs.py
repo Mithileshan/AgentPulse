@@ -1,11 +1,13 @@
 """Single-worker execution journal. Disconnecting an observer never cancels a producer."""
 import asyncio
 from contextlib import closing
+from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
 import sqlite3
 from typing import Literal
+from urllib.parse import urlsplit
 from uuid import uuid4
 
 from ag_ui.core import RunAgentInput
@@ -19,6 +21,33 @@ class Job(BaseModel):
     topic: str = Field(min_length=1, max_length=220, pattern=r"\S")
     mode: Literal["offline", "live"] = "offline"
     approval: bool = False
+
+
+def utc_now():
+    return datetime.now(timezone.utc).isoformat()
+
+
+def run_metadata(mode):
+    """Safe execution metadata: provider host and model id only, never credentials."""
+    if mode != "live":
+        return "offline", "curated-demo"
+    url = os.getenv("AGENTPULSE_LLM_BASE_URL", "https://api.openai.com/v1").strip()
+    model = os.getenv("AGENTPULSE_LLM_MODEL", "").strip() or "unset"
+    host = urlsplit(url).hostname or "unknown"
+    provider = "ollama" if host in {"localhost", "127.0.0.1", "::1"} and \
+        urlsplit(url).port == 11434 else ("loopback" if host in {"localhost", "127.0.0.1", "::1"} else "openai-compatible")
+    return provider, model
+
+
+RUN_COLUMNS = {
+    "provider": "TEXT",
+    "model": "TEXT",
+    "started": "TEXT",
+    "finished": "TEXT",
+    "duration_ms": "INTEGER",
+    "tool_calls": "INTEGER DEFAULT 0",
+    "error": "TEXT",
+}
 
 
 def run_routes(simulate, live, filename=None):
@@ -39,6 +68,10 @@ def run_routes(simulate, live, filename=None):
         CREATE TABLE IF NOT EXISTS events(run TEXT, seq INTEGER, body TEXT, PRIMARY KEY(run,seq));
         UPDATE runs SET status='interrupted' WHERE status='running';
         """)
+        existing = {row["name"] for row in db.execute("PRAGMA table_info(runs)")}
+        for name, kind in RUN_COLUMNS.items():
+            if name not in existing:
+                db.execute(f"ALTER TABLE runs ADD COLUMN {name} {kind}")
 
     def get(run_id):
         with closing(connect()) as db:
@@ -51,6 +84,32 @@ def run_routes(simulate, live, filename=None):
         with closing(connect()) as db, db:
             return db.execute("UPDATE runs SET status=? WHERE id=? AND status=?",
                               (new, run_id, old)).rowcount
+
+    def start_clock(run_id, mode):
+        provider, model = run_metadata(mode)
+        with closing(connect()) as db, db:
+            db.execute("UPDATE runs SET started=COALESCE(started,?), provider=?, model=? WHERE id=?",
+                       (utc_now(), provider, model, run_id))
+
+    def finish(run_id, old, new, *, tool_calls=None, error=None):
+        """Move a running job to a terminal state and persist safe failure metadata."""
+        finished = utc_now()
+        with closing(connect()) as db, db:
+            row = db.execute("SELECT started FROM runs WHERE id=? AND status=?",
+                             (run_id, old)).fetchone()
+            if not row:
+                return 0
+            duration = None
+            if row["started"]:
+                try:
+                    duration = int((datetime.fromisoformat(finished) -
+                                    datetime.fromisoformat(row["started"])).total_seconds() * 1000)
+                except ValueError:
+                    duration = None
+            return db.execute(
+                "UPDATE runs SET status=?, finished=?, duration_ms=?, tool_calls=?, error=? "
+                "WHERE id=? AND status=?",
+                (new, finished, duration, tool_calls, error, run_id, old)).rowcount
 
     def append(run_id, body):
         with closing(connect()) as db, db:
@@ -73,24 +132,32 @@ def run_routes(simulate, live, filename=None):
 
     async def execute(row):
         key = row["id"]
+        start_clock(key, row["mode"])
+        tool_calls = 0
+
         async def consume():
+            nonlocal tool_calls
             async for event in produce(row):
                 if get(key)["status"] != "running":
                     return
                 append(key, event)
+                if event["type"] == "TOOL_CALL_START":
+                    tool_calls += 1
                 if event["type"] in ("RUN_ERROR", "RUN_FINISHED"):
                     state = "completed" if event["type"] == "RUN_FINISHED" else "failed"
-                    transition(key, "running", state)
+                    message = event.get("message") if state == "failed" else None
+                    finish(key, "running", state, tool_calls=tool_calls, error=message)
                     return
-            transition(key, "running", "interrupted")
+            finish(key, "running", "interrupted", tool_calls=tool_calls)
 
         try:
             await asyncio.wait_for(consume(), timeout=300)
         except asyncio.CancelledError:
-            transition(key, "running", "interrupted")
+            finish(key, "running", "interrupted", tool_calls=tool_calls)
             raise
         except Exception:
-            if transition(key, "running", "failed"):
+            if finish(key, "running", "failed", tool_calls=tool_calls,
+                      error="Execution failed or timed out."):
                 append(key, {"type": "RUN_ERROR", "message": "Execution failed or timed out."})
 
     def start(row):
@@ -101,10 +168,11 @@ def run_routes(simulate, live, filename=None):
     @router.post("", status_code=202)
     async def create(job: Job):
         key = uuid4().hex
+        provider, model = run_metadata(job.mode)
         status = "awaiting_approval" if job.approval or job.mode == "live" else "running"
         with closing(connect()) as db, db:
-            db.execute("INSERT INTO runs(id,topic,mode,status) VALUES(?,?,?,?)",
-                       (key, job.topic, job.mode, status))
+            db.execute("INSERT INTO runs(id,topic,mode,status,provider,model) VALUES(?,?,?,?,?,?)",
+                       (key, job.topic, job.mode, status, provider, model))
         row = get(key)
         if status == "running":
             start(row)
@@ -134,7 +202,7 @@ def run_routes(simulate, live, filename=None):
     @router.post("/{run_id}/cancel")
     async def cancel(run_id: str):
         status = get(run_id)["status"]
-        if status not in ("running", "awaiting_approval") or not transition(run_id, status, "cancelled"):
+        if status not in ("running", "awaiting_approval") or not finish(run_id, status, "cancelled"):
             raise HTTPException(409, "Run already ended")
         if run_id in tasks:
             tasks[run_id].cancel()

@@ -18,18 +18,24 @@ def github_client():
     )
 
 
+MAX_ATTEMPTS = 3          # one initial request plus two retries
+RETRY_BACKOFF = 0.1       # seconds, doubled after each failed attempt
+TRANSIENT_STATUSES = (502, 503, 504)
+
+
 async def github_get(path, params=None):
     try:
         async with github_client() as client:
-            for attempt in range(3):
+            for attempt in range(MAX_ATTEMPTS):
+                last = attempt == MAX_ATTEMPTS - 1
                 try:
                     result = await asyncio.wait_for(client.get(path, params=params), 8)
-                    if result.status_code not in (502, 503, 504) or attempt == 2:
+                    if result.status_code not in TRANSIENT_STATUSES or last:
                         break
                 except (asyncio.TimeoutError, httpx.RequestError):
-                    if attempt == 2:
+                    if last:
                         raise
-                await asyncio.sleep(.1 * 2**attempt)
+                await asyncio.sleep(RETRY_BACKOFF * 2**attempt)
     except (asyncio.TimeoutError, httpx.TimeoutException):
         return None, "GitHub request timed out. Try again later."
     except httpx.RequestError:

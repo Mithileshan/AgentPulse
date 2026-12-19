@@ -98,4 +98,6 @@ Build the backend with docker build -t agentpulse . and run docker run --rm -p 1
 
 All 25 backend tests passed, including the HTTP disconnect and replay test. EvalBench matched the expected answer and tool sequence for the frameworks case against the running offline simulation. Live provider mode was not exercised.
 
-TypeScript compilation passed. Vite and the Playwright worker both stopped at Windows process creation with `spawn EPERM`. Even Node launching itself failed in this environment. Playwright discovered 10 tests but ran none. The production bundle and screenshots remain unverified.
+The production build and all 10 Chromium tests passed on Windows. The managed run tests cover approval, reconnecting after a numbered event, and cancellation.
+
+![Completed managed run and event history](docs/managed-completed.png)

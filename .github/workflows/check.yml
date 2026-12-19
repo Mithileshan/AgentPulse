@@ -19,7 +19,9 @@ jobs:
           npm ci
           npm run build
           npx playwright install --with-deps chromium
-          python -m uvicorn backend.main:app --app-dir .. &
+          docker run -d --name agentpulse-api -p 127.0.0.1:8000:8000 agentpulse
           npm run dev &
-          curl --retry 20 --retry-connrefused http://127.0.0.1:8000/health
+          curl -fsS --retry 20 --retry-delay 1 --retry-all-errors http://127.0.0.1:8000/health
           npm run test:e2e
+      - if: failure()
+        run: docker logs agentpulse-api || true

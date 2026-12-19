@@ -93,3 +93,9 @@ POST /runs with {"topic":"Compare FastAPI and Flask","mode":"offline","approval"
 SQLite defaults to .local-agent/runs.sqlite (override AGENTPULSE_DB). Treat this as private local data. No multi-user authorization is provided. Restart marks abandoned running jobs interrupted. Pending approvals survive restart. LangGraph checkpoints remain in memory and do not resume interrupted workflows. GitHub reads retry transient transport errors and 502/503/504 up to twice. Managed execution has a five-minute deadline.
 
 Build the backend with docker build -t agentpulse . and run docker run --rm -p 127.0.0.1:8000:8000 -v agentpulse-data:/data agentpulse. Run the frontend separately as above.
+
+## Windows verification
+
+All 25 backend tests passed, including the HTTP disconnect and replay test. EvalBench matched the expected answer and tool sequence for the frameworks case against the running offline simulation. Live provider mode was not exercised.
+
+TypeScript compilation passed. Vite and the Playwright worker both stopped at Windows process creation with `spawn EPERM`. Even Node launching itself failed in this environment. Playwright discovered 10 tests but ran none. The production bundle and screenshots remain unverified.

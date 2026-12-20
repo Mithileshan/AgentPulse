@@ -57,11 +57,13 @@ def run_routes(simulate, live, filename=None):
     path.parent.mkdir(parents=True, exist_ok=True)
 
     def connect():
-        db = sqlite3.connect(path)
+        db = sqlite3.connect(path, timeout=5)
         db.row_factory = sqlite3.Row
+        db.execute("PRAGMA busy_timeout=5000")
         return db
 
     with closing(connect()) as db, db:
+        db.execute("PRAGMA journal_mode=WAL")
         db.executescript("""
         CREATE TABLE IF NOT EXISTS runs(id TEXT PRIMARY KEY, topic TEXT, mode TEXT,
             status TEXT, created TEXT DEFAULT CURRENT_TIMESTAMP);
@@ -106,15 +108,37 @@ def run_routes(simulate, live, filename=None):
                                     datetime.fromisoformat(row["started"])).total_seconds() * 1000)
                 except ValueError:
                     duration = None
-            return db.execute(
+            changed = db.execute(
                 "UPDATE runs SET status=?, finished=?, duration_ms=?, tool_calls=?, error=? "
                 "WHERE id=? AND status=?",
                 (new, finished, duration, tool_calls, error, run_id, old)).rowcount
+            if changed and new not in ("running", "awaiting_approval"):
+                try:
+                    keep = max(1, int(os.getenv("AGENTPULSE_MAX_RUNS", "500")))
+                    db.execute(
+                        "DELETE FROM runs WHERE status NOT IN ('running','awaiting_approval') "
+                        "AND rowid NOT IN (SELECT rowid FROM runs "
+                        "WHERE status NOT IN ('running','awaiting_approval') "
+                        "ORDER BY rowid DESC LIMIT ?)", (keep,))
+                    db.execute(
+                        "DELETE FROM events WHERE run NOT IN (SELECT id FROM runs)")
+                except (ValueError, sqlite3.Error):
+                    pass
+            return changed
 
     def append(run_id, body):
+        """Append an event unless cancel has already moved the run to cancelled.
+
+        Status check and insert share one SQLite write transaction, closing the
+        cancel/append window; terminal completed/failed events remain allowed.
+        """
         with closing(connect()) as db, db:
+            row = db.execute("SELECT status FROM runs WHERE id=?", (run_id,)).fetchone()
+            if not row or row["status"] in ("cancelled", "interrupted"):
+                return False
             db.execute("""INSERT INTO events SELECT ?, COALESCE(MAX(seq),0)+1, ?
                 FROM events WHERE run=?""", (run_id, json.dumps(body), run_id))
+            return True
 
     async def produce(row):
         key = row["id"]
